@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo da Velha Multiplayer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+        }
+
+        .screen {
+            display: none;
+            padding: 40px;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.2rem;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+
+        p {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .status {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            text-align: center;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .game-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .game-code {
+            font-family: monospace;
+            font-size: 2rem;
+            font-weight: bold;
+            letter-spacing: 5px;
+            color: #333;
+            margin: 10px 0;
+        }
+
+        .player-symbol {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            line-height: 40px;
+            border-radius: 50%;
+            margin: 0 10px;
+        }
+
+        .player-symbol.x {
+            background: #667eea;
+            color: white;
+        }
+
+        .player-symbol.o {
+            background: #764ba2;
+            color: white;
+        }
+
+        .game-status {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+            background: #333;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            aspect-ratio: 1;
+        }
+
+        .cell {
+            background: white;
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            aspect-ratio: 1;
+        }
+
+        .cell:hover:not(.occupied) {
+            background: #f0f0f0;
+        }
+
+        .cell.x {
+            color: #667eea;
+        }
+
+        .cell.o {
+            color: #764ba2;
+        }
+
+        .cell.occupied {
+            cursor: default;
+        }
+
+        .chat-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .chat-messages {
+            height: 100px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            font-size: 1rem;
+            letter-spacing: normal;
+            text-align: left;
+            text-transform: none;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: #333;
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: #28a745;
+        }
+
+        .notification.error {
+            background: #dc3545;
+        }
+
+        .notification.info {
+            background: #17a2b8;
+        }
+
+        .back-button {
+            color: #667eea;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .debug-info {
+            background: #333;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            margin-top: 20px;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Tela Inicial -->
+        <div id="menuScreen" class="screen active">
+            <h1>🎮 Jogo da Velha 🎮</h1>
+            <p>Multiplayer Online</p>
+            
+            <div id="connectionStatus" class="status disconnected">
+                Conectando ao servidor...
+            </div>
+            
+            <div class="button-group">
+                <button class="btn-primary" onclick="createGame()">
+                    Criar Nova Sala
+                </button>
+                <button class="btn-secondary" onclick="showJoinScreen()">
+                    Entrar em Sala
+                </button>
+                <button class="btn-success" onclick="quickJoin()">
+                    Sala Rápida
+                </button>
+            </div>
+        </div>
+
+        <!-- Tela Entrar em Sala -->
+        <div id="joinScreen" class="screen">
+            <div class="back-button" onclick="showMainMenu()">
+                ← Voltar
+            </div>
+            
+            <h2>Entrar em Sala</h2>
+            <p>Digite o código da sala</p>
+            
+            <div class="input-group">
+                <input type="text" id="gameCodeInput" placeholder="ABCD12" maxlength="6">
+            </div>
+            
+            <div class="button-group">
+                <button class="btn-primary" onclick="joinGame()">
+                    Entrar
+                </button>
+                <button class="btn-secondary" onclick="showMainMenu()">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+
+        <!-- Tela do Jogo -->
+        <div id="gameScreen" class="screen">
+            <div class="back-button" onclick="leaveGame()">
+                ← Sair do Jogo
+            </div>
+            
+            <div class="game-info">
+                <div>Sala:</div>
+                <div id="currentGameId" class="game-code">-----</div>
+                <div>Você é: <span id="playerSymbolDisplay" class="player-symbol">-</span></div>
+            </div>
+            
+            <div id="gameStatus" class="game-status">
+                Aguardando jogadores...
+            </div>
+            
+            <div class="game-board" id="gameBoard">
+                <!-- Tabuleiro será gerado aqui -->
+            </div>
+            
+            <div class="chat-box">
+                <div class="chat-messages" id="chatMessages">
+                    <div>Bem-vindo ao jogo!</div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chatInput" placeholder="Digite uma mensagem...">
+                    <button class="btn-primary" onclick="sendMessage()">Enviar</button>
+                </div>
+            </div>
+            
+            <div class="button-group">
+                <button class="btn-danger" onclick="leaveGame()">
+                    Sair do Jogo
+                </button>
+                <button class="btn-secondary" onclick="copyGameCode()">
+                    Copiar Código
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notificação -->
+    <div id="notification" class="notification"></div>
+
+    <!-- Scripts -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        // Variáveis globais
+        let socket = null;
+        let currentGameId = null;
+        let playerSymbol = null;
+        let currentPlayer = null;
+        let isMyTurn = false;
+
+        // Inicializar conexão quando a página carrega
+        window.onload = function() {
+            connectToServer();
+        };
+
+        // Conectar ao servidor
+        function connectToServer() {
+            socket = io();
+            
+            // Eventos do Socket.io
+            socket.on('connect', () => {
+                console.log('✅ Conectado ao servidor, ID:', socket.id);
+                updateConnectionStatus(true);
+                showNotification('✅ Conectado ao servidor', 'success');
+            });
+            
+            socket.on('connected', (data) => {
+                console.log('Servidor confirmou conexão:', data);
+            });
+            
+            socket.on('disconnect', () => {
+                console.log('❌ Desconectado do servidor');
+                updateConnectionStatus(false);
+                showNotification('❌ Desconectado do servidor', 'error');
+            });
+            
+            socket.on('gameCreated', (data) => {
+                console.log('🎮 Jogo criado:', data);
+                currentGameId = data.gameId;
+                playerSymbol = 'X';
+                showGameScreen();
+                showNotification(`Sala criada! Código: ${currentGameId}`, 'success');
+                updateGameInfo();
+                updateGameStatus('Aguardando oponente...');
+            });
+            
+            socket.on('playerJoined', (data) => {
+                console.log('🎉 Oponente entrou:', data);
+                showNotification('Oponente entrou na sala!', 'success');
+                updateGameStatus('O jogo começou! Sua vez (X)');
+            });
+            
+            socket.on('gameJoined', (data) => {
+                console.log('✅ Você entrou no jogo:', data);
+                currentGameId = data.gameId;
+                playerSymbol = 'O';
+                showGameScreen();
+                showNotification('Você entrou na sala!', 'success');
+                updateGameInfo();
+            });
+            
+            socket.on('gameStarted', (data) => {
+                console.log('🚀 Jogo iniciado:', data);
+                currentPlayer = data.currentPlayer;
+                isMyTurn = socket.id === currentPlayer;
+                
+                initializeBoard(data.board);
+                updateGameStatus(isMyTurn ? 'Sua vez!' : 'Vez do oponente...');
+                
+                if (isMyTurn) {
+                    showNotification('Você começa!', 'info');
+                } else {
+                    showNotification('Oponente começa!', 'info');
+                }
+            });
+            
+            socket.on('moveMade', (data) => {
+                console.log('🎯 Movimento recebido:', data);
+                
+                updateBoard(data);
+                currentPlayer = data.currentPlayer;
+                isMyTurn = socket.id === currentPlayer;
+                
+                if (data.gameOver) {
+                    if (data.winner === socket.id) {
+                        showNotification('🎉 Você venceu! 🎉', 'success');
+                        updateGameStatus('🎉 Vitória! 🎉');
+                    } else if (data.winner) {
+                        showNotification('😔 Você perdeu!', 'error');
+                        updateGameStatus('Você perdeu!');
+                    } else if (data.isDraw) {
+                        showNotification('🤝 Empate!', 'info');
+                        updateGameStatus('Empate!');
+                    }
+                    disableBoard();
+                } else {
+                    updateGameStatus(isMyTurn ? 'Sua vez!' : 'Vez do oponente...');
+                    enableBoard(isMyTurn);
+                }
+            });
+            
+            socket.on('opponentDisconnected', () => {
+                showNotification('Oponente desconectado!', 'error');
+                updateGameStatus('Oponente desconectado. Aguardando...');
+                disableBoard();
+                
+                setTimeout(() => {
+                    if (currentGameId) {
+                        leaveGame();
+                    }
+                }, 5000);
+            });
+            
+            socket.on('opponentLeft', () => {
+                showNotification('Oponente saiu do jogo', 'info');
+                leaveGame();
+            });
+            
+            socket.on('error', (data) => {
+                console.error('Erro:', data);
+                showNotification(data.message || 'Erro desconhecido', 'error');
+            });
+            
+            socket.on('receiveMessage', (data) => {
+                addMessage(data);
+            });
+        }
+
+        // Funções de navegação
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function showMainMenu() {
+            showScreen('menuScreen');
+        }
+
+        function showJoinScreen() {
+            showScreen('joinScreen');
+            document.getElementById('gameCodeInput').focus();
+        }
+
+        function showGameScreen() {
+            showScreen('gameScreen');
+        }
+
+        // Funções do jogo
+        function createGame() {
+            if (!socket || !socket.connected) {
+                showNotification('Não conectado ao servidor', 'error');
+                return;
+            }
+            console.log('Enviando createGame...');
+            socket.emit('createGame');
+        }
+
+        function joinGame() {
+            const gameCode = document.getElementById('gameCodeInput').value.trim().toUpperCase();
+            
+            if (!gameCode || gameCode.length !== 6) {
+                showNotification('Digite um código válido de 6 caracteres', 'error');
+                return;
+            }
+            
+            if (!socket || !socket.connected) {
+                showNotification('Não conectado ao servidor', 'error');
+                return;
+            }
+            
+            console.log('Enviando joinGame:', gameCode);
+            socket.emit('joinGame', { gameId: gameCode });
+        }
+
+        function quickJoin() {
+            // Para simplificar, pede um código aleatório
+            const randomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+            document.getElementById('gameCodeInput').value = randomCode;
+            showJoinScreen();
+        }
+
+        function leaveGame() {
+            if (currentGameId) {
+                socket.emit('leaveGame');
+            }
+            currentGameId = null;
+            playerSymbol = null;
+            currentPlayer = null;
+            isMyTurn = false;
+            showMainMenu();
+            showNotification('Saiu do jogo', 'info');
+        }
+
+        function makeMove(position) {
+            if (!isMyTurn || !currentGameId) {
+                console.log('Não é sua vez ou jogo não existe');
+                return;
+            }
+            
+            console.log('Enviando makeMove:', { gameId: currentGameId, position });
+            socket.emit('makeMove', {
+                gameId: currentGameId,
+                position: position
+            });
+        }
+
+        // Funções do tabuleiro
+        function initializeBoard(board) {
+            const gameBoard = document.getElementById('gameBoard');
+            gameBoard.innerHTML = '';
+            
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.index = i;
+                
+                if (board[i]) {
+                    cell.textContent = board[i];
+                    cell.classList.add(board[i].toLowerCase());
+                    cell.classList.add('occupied');
+                } else {
+                    cell.addEventListener('click', () => makeMove(i));
+                }
+                
+                gameBoard.appendChild(cell);
+            }
+            
+            enableBoard(isMyTurn);
+        }
+
+        function updateBoard(data) {
+            const cells = document.querySelectorAll('.cell');
+            cells[data.position].textContent = data.symbol;
+            cells[data.position].className = `cell ${data.symbol.toLowerCase()} occupied`;
+        }
+
+        function enableBoard(enable) {
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach(cell => {
+                if (!cell.classList.contains('occupied')) {
+                    if (enable) {
+                        cell.style.cursor = 'pointer';
+                        cell.addEventListener('click', (e) => {
+                            const index = parseInt(e.target.dataset.index);
+                            makeMove(index);
+                        });
+                    } else {
+                        cell.style.cursor = 'not-allowed';
+                    }
+                }
+            });
+        }
+
+        function disableBoard() {
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach(cell => {
+                cell.style.cursor = 'not-allowed';
+                cell.removeEventListener('click', () => {});
+            });
+        }
+
+        // Funções de UI
+        function updateConnectionStatus(connected) {
+            const status = document.getElementById('connectionStatus');
+            if (connected) {
+                status.textContent = '✅ Conectado ao servidor';
+                status.className = 'status connected';
+            } else {
+                status.textContent = '❌ Desconectado do servidor';
+                status.className = 'status disconnected';
+            }
+        }
+
+        function updateGameInfo() {
+            document.getElementById('currentGameId').textContent = currentGameId || '-----';
+            
+            const playerSymbolDisplay = document.getElementById('playerSymbolDisplay');
+            if (playerSymbol) {
+                playerSymbolDisplay.textContent = playerSymbol;
+                playerSymbolDisplay.className = `player-symbol ${playerSymbol.toLowerCase()}`;
+            } else {
+                playerSymbolDisplay.textContent = '-';
+                playerSymbolDisplay.className = 'player-symbol';
+            }
+        }
+
+        function updateGameStatus(status) {
+            document.getElementById('gameStatus').textContent = status;
+        }
+
+        // Funções do chat
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message || !currentGameId) return;
+            
+            socket.emit('sendMessage', {
+                gameId: currentGameId,
+                message: message
+            });
+            
+            // Adicionar mensagem localmente
+            addMessage({
+                playerId: socket.id,
+                playerName: 'Você',
+                message: message
+            });
+            
+            input.value = '';
+        }
+
+        function addMessage(data) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            
+            messageDiv.textContent = `${data.playerName || 'Jogador'}: ${data.message}`;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Funções utilitárias
+        function copyGameCode() {
+            if (!currentGameId) return;
+            
+            navigator.clipboard.writeText(currentGameId)
+                .then(() => {
+                    showNotification('✅ Código copiado!', 'success');
+                })
+                .catch(() => {
+                    showNotification('❌ Erro ao copiar', 'error');
+                });
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+            
+            console.log(`📢 Notificação [${type}]:`, message);
+        }
+    </script>
+</body>
+</html>
